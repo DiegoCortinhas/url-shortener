@@ -1,0 +1,36 @@
+# Backend Dockerfile.dev (desenvolvimento)
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Instalar dependências do sistema
+RUN apk add --no-cache curl
+
+# Copiar package.json e package-lock.json
+COPY package*.json ./
+
+# Instalar dependências incluindo devDependencies
+RUN npm install
+
+# Copiar código fonte
+COPY . .
+
+# Criar usuário não-root
+RUN addgroup -g 1001 -S nodejs
+RUN adduser -S nodejs -u 1001
+
+# Dar permissões apropriadas
+RUN chown -R nodejs:nodejs /app
+
+# Mudar para usuário nodejs
+USER nodejs
+
+# Expor porta
+EXPOSE 3001
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD curl -f http://localhost:3001/health || exit 1
+
+# Comando para iniciar em modo desenvolvimento
+CMD ["npm", "run", "dev"]
